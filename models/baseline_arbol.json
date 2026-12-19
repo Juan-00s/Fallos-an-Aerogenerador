@@ -1,0 +1,15 @@
+{
+  "modelo": "arbol_decision",
+  "combinacion": "arbol_d3_h5000",
+  "max_depth": 3,
+  "min_samples_leaf": 5000,
+  "criterion": "gini",
+  "class_weight": "balanced",
+  "random_state": 42,
+  "con_estado": false,
+  "umbral_decision": 0.3669229780997418,
+  "criterio_umbral": "maximiza el F1 con las predicciones de validación de los 8 ajustes juntas",
+  "criterio_eleccion": "PR-AUC media de los 8 ajustes; empate = a 0.01 o menos de la mejor, se elige la más simple (menos profundidad, hojas mayores)",
+  "semilla_division": 42,
+  "entrenado_con": "train_validacion completo (turbinas 2, 5, 7, 11, 12, 13)"
+}

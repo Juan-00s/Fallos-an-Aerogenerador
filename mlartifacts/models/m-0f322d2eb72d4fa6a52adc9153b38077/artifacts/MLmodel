@@ -1,0 +1,28 @@
+artifact_path: file:///C:/Users/Usuario/Desktop/Curso%20ML%20y%20DS/Proyectos/Proyecto%20Arboles%20de%20decision/mlartifacts/models/m-0f322d2eb72d4fa6a52adc9153b38077/artifacts
+flavors:
+  python_function:
+    code: code
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.14.7
+  sklearn:
+    code: code
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.0
+    skops_trusted_types:
+    - src.pipelines.ValidadorDatosAjuste
+    - src.pipelines.PipelineProyecto
+    - numpy.dtype
+    - sklearn.tree._tree.Tree
+mlflow_version: 3.18.0
+model_id: m-0f322d2eb72d4fa6a52adc9153b38077
+model_size_bytes: 462254
+model_uuid: m-0f322d2eb72d4fa6a52adc9153b38077
+prompts: null
+run_id: f9250f70aa5d4457bc112ca16ffb18ca
+utc_time_created: '2026-11-28 21:04:28.517761'

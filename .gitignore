@@ -1,0 +1,20 @@
+# Trazas de Claude Code y evaluación de subagentes (MLflow Tracing).
+# Se guardan aparte de mlflow.db, que es el registro oficial de los modelos (especificaciones §14).
+mlflow_subagentes.db
+mlruns/
+
+# Datos: 1,5 GB, se descargan de CARE to Compare (ver README.md)
+Data/
+
+# Configuración de Claude Code (no se sube por decisión del usuario)
+.claude/
+CLAUDE.md
+scripts/evaluate_subagents.py
+
+# Python y Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Registro de experimentos de MLflow (decisión del usuario, 2026-12-19: no se sube)
+mlflow.db

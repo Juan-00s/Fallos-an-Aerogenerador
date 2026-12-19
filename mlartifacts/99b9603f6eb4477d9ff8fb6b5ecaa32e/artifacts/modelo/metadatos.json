@@ -1,0 +1,18 @@
+{
+  "modelo": "hist_gradient_boosting",
+  "combinacion": "hgb_lr0.02_i50_d2",
+  "learning_rate": 0.02,
+  "max_iter": 50,
+  "max_depth": 2,
+  "min_samples_leaf": 1000,
+  "class_weight": "balanced",
+  "early_stopping": false,
+  "random_state": 42,
+  "con_estado": false,
+  "umbral_decision": 0.4107573045119275,
+  "criterio_umbral": "maximiza el F1 con las predicciones de validaci\u00f3n de los 8 ajustes juntas",
+  "criterio_eleccion": "PR-AUC media de los 8 ajustes entre las 15 combinaciones de la rejilla original y la ampliada; empate = a 0.01 o menos de la mejor, se elige la m\u00e1s simple (orden de simplicidad: max_iter ascendente, max_depth ascendente, learning_rate ascendente)",
+  "sustituye_a": "hgb_lr0.05_i100_d3",
+  "semilla_division": 42,
+  "entrenado_con": "train_validacion completo (turbinas 2, 5, 7, 11, 12, 13)"
+}

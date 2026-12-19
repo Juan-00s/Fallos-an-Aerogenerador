@@ -1,0 +1,16 @@
+{
+  "modelo": "random_forest",
+  "combinacion": "rf_n100_d5_h5000",
+  "n_estimators": 100,
+  "max_depth": 5,
+  "min_samples_leaf": 5000,
+  "max_features": "sqrt",
+  "class_weight": "balanced_subsample",
+  "random_state": 42,
+  "con_estado": false,
+  "umbral_decision": 0.34632343500969365,
+  "criterio_umbral": "maximiza el F1 con las predicciones de validación de los 8 ajustes juntas",
+  "criterio_eleccion": "PR-AUC media de los 8 ajustes; empate = a 0.01 o menos de la mejor, se elige la más simple (orden de simplicidad: n_estimators ascendente, max_depth ascendente, min_samples_leaf descendente)",
+  "semilla_division": 42,
+  "entrenado_con": "train_validacion completo (turbinas 2, 5, 7, 11, 12, 13)"
+}

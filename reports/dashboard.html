@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detección de fallos en aerogeneradores: resultados</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --hairline: #e4e4e4;
+  --axis: #c9c9c9;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --ref: #8a8a8a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --hairline: #2c2c2c; --axis: #444444;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --ref: #8a8a8a;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --hairline: #2c2c2c; --axis: #444444;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --ref: #8a8a8a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 32px 20px 64px; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0; max-width: 760px; }
+.theme { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--hairline);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 24px 0; }
+.tile, .card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 18px; }
+.tile .k { font-size: 13px; color: var(--text-secondary); }
+.tile .v { font-size: 28px; font-weight: 600; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.tile .n { font-size: 12px; color: var(--text-secondary); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.card { margin-bottom: 16px; }
+.grid2 .card { margin-bottom: 0; }
+.card .note { color: var(--text-secondary); font-size: 13px; margin: 0 0 10px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; margin: 6px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend i.line { height: 2px; border-radius: 0; width: 14px; background: var(--ref) !important; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-family: inherit; }
+svg text.lab { fill: var(--text-primary); }
+.toggle { background: none; border: none; color: var(--text-secondary); font: inherit; font-size: 12px;
+  cursor: pointer; padding: 0; text-decoration: underline; margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+.tbl { margin-top: 8px; overflow-x: auto; }
+.tbl[hidden] { display: none; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); opacity: 0; transition: opacity .08s; z-index: 10; max-width: 260px; }
+#tip b { display: block; margin-bottom: 2px; }
+ul.lim { margin: 6px 0 0; padding-left: 18px; }
+ul.lim li { margin-bottom: 4px; }
+.pending { border-left: 3px solid var(--axis); padding-left: 10px; color: var(--text-secondary); font-size: 13px; }
+footer { color: var(--text-secondary); font-size: 12px; margin-top: 24px; }
+code { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>Detección de fallos en aerogeneradores</h1>
+    <p class="sub">Clasificador binario sobre datos SCADA (CARE to Compare, parque B) que intenta avisar antes de una avería.
+    Se comparan un árbol de decisión, un Random Forest y un HistGradientBoosting. Validación cruzada por turbinas
+    (8 ajustes, 6 turbinas) y un test de 3 turbinas usado una sola vez.</p>
+  </div>
+  <button class="theme" id="themeBtn" type="button">Cambiar tema</button>
+</header>
+
+<div class="tiles">
+  <div class="tile"><div class="k">Mejora relevante entre modelos</div><div class="v">Ninguna</div>
+    <div class="n">Criterio emparejado en validación cruzada (diferencia &gt; desviación y a favor en ≥ 6 de 8)</div></div>
+  <div class="tile"><div class="k">Prevalencia del fallo</div><div class="v">6–7,5 %</div>
+    <div class="n">En validación; 4,9 % en el test. Es el nivel del azar de la PR-AUC</div></div>
+  <div class="tile"><div class="k">Recall en el test (RF)</div><div class="v">0,86</div>
+    <div class="n">Con precisión 0,09: muchas falsas alarmas</div></div>
+  <div class="tile"><div class="k">Turbina sana del test con alarma (RF)</div><div class="v">57 %</div>
+    <div class="n">de los días (turbina 0); 40 % de sus filas marcadas</div></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>PR-AUC: validación frente a test</h2>
+    <p class="note">Métrica principal. Validación: media de 8 ajustes con ± 1 desviación. La línea gris es la prevalencia (azar).</p>
+    <div class="legend" data-legend="models"></div>
+    <div id="c-prauc"></div>
+    <button class="toggle" data-for="t-prauc">Ver tabla</button>
+    <div class="tbl" id="t-prauc" hidden></div>
+  </div>
+  <div class="card">
+    <h2>Recall por turbina con avería</h2>
+    <p class="note">Con el umbral de cada modelo (F1 máximo en validación). Turbinas 6 y 14: test.</p>
+    <div class="legend" data-legend="models"></div>
+    <div id="c-recall"></div>
+    <button class="toggle" data-for="t-recall">Ver tabla</button>
+    <div class="tbl" id="t-recall" hidden></div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Falsas alarmas en turbinas sanas</h2>
+    <p class="note">Porcentaje de filas que el modelo marca como fallo en turbinas sin avería. Turbina 0: test.</p>
+    <div class="legend" data-legend="models"></div>
+    <div id="c-fa"></div>
+    <button class="toggle" data-for="t-fa">Ver tabla</button>
+    <div class="tbl" id="t-fa" hidden></div>
+  </div>
+  <div class="card">
+    <h2>Por tipo de fallo (validación)</h2>
+    <p class="note">El rodamiento se detecta en parte. El transformador, casi nada.</p>
+    <div class="legend" data-legend="models"></div>
+    <div id="c-tipo"></div>
+    <button class="toggle" data-for="t-tipo">Ver tabla</button>
+    <div class="tbl" id="t-tipo" hidden></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Métricas del test (abierto una vez, run <code>test_final</code>)</h2>
+  <p class="note">188.263 filas de las turbinas 0, 6 y 14; 9.217 positivos. Descriptivo: con 3 turbinas, el test no decide qué modelo es mejor.</p>
+  <div class="tbl" id="t-test"></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Comparación emparejada (validación)</h2>
+    <p class="note">Diferencia de PR-AUC ajuste a ajuste.</p>
+    <div class="tbl" id="t-pares"></div>
+  </div>
+  <div class="card">
+    <h2>Variables más importantes (permutación)</h2>
+    <p class="note">Caída media de la PR-AUC al permutar la variable; entre paréntesis, ajustes con caída positiva (de 8).</p>
+    <div class="tbl" id="t-imp"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Sensibilidad a los conflictos de etiqueta</h2>
+  <p class="note">9.356 instantes de las turbinas 7 y 13 se etiquetaron como positivos. Diferencia (variante − base) al quitarlos:
+  (a) solo de la validación; (b) de entrenamiento y validación, reentrenando.</p>
+  <div class="tbl" id="t-sens"></div>
+  <p class="note">Las dos lecturas, (a) y (b), son oficiales (decisión del 2026-12-19). El orden de los modelos no cambia, pero el punto de trabajo sí: con el mismo umbral, en (b) el recall cae de 0,44–0,57 a 0,24–0,29.</p>
+</div>
+
+<div class="card">
+  <h2>Limitaciones</h2>
+  <ul class="lim">
+    <li>Pocas turbinas: 6 con avería (3 de transformador y 3 de rodamiento), así que las métricas son inestables.</li>
+    <li>Las ventanas de avería de las turbinas 14 y 7, y de la 12 y la 13, coinciden en el tiempo. La detección del transformador en el test (turbina 14), que no aparece en validación, queda como hipótesis sin comprobar.</li>
+    <li>Que la ventana <code>anomaly</code> sea la fase previa al fallo es un supuesto sin confirmar.</li>
+    <li>Se excluyeron los márgenes alrededor de la anomalía, así que la evaluación es algo más fácil que en una turbina real.</li>
+    <li>El umbral se eligió con los modelos de los ajustes de validación. Bajar las falsas alarmas con otro criterio queda como trabajo futuro.</li>
+  </ul>
+</div>
+
+<footer>Cifras: <code>docs/informes/fase_08_evaluador_01.md</code> y <code>mlflow.db</code> (fase 8). Modelos: <code>arbol_d3_h5000</code>,
+<code>rf_n100_d5_h5000</code> y <code>hgb_lr0.02_i50_d2</code>.</footer>
+</div>
+<div id="tip"></div>
+</div>
+
+<script>
+const M = [
+  { key: "arbol", name: "Árbol", v: "--series-1" },
+  { key: "rf", name: "Random Forest", v: "--series-2" },
+  { key: "hgb", name: "Boosting", v: "--series-3" },
+];
+const fmt = (x, d = 3) => x.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = x => fmt(x, 1) + " %";
+
+// Datos (informe de la fase 8)
+const prauc = {
+  val: { arbol: [0.1018, 0.0338], rf: [0.1195, 0.0229], hgb: [0.1155, 0.0442] },
+  test: { arbol: 0.1534, rf: 0.1076, hgb: 0.1291 },
+  prevVal: 0.068, prevTest: 0.049,
+};
+const recall = [
+  { g: "T7 · rodamiento", conj: "Validación", arbol: 0.645, rf: 0.596, hgb: 0.652 },
+  { g: "T12 · rodamiento", conj: "Validación", arbol: 0.495, rf: 0.819, hgb: 0.863 },
+  { g: "T11 · transformador", conj: "Validación", arbol: 0.139, rf: 0.009, hgb: 0.000 },
+  { g: "T13 · transformador", conj: "Validación", arbol: 0.120, rf: 0.203, hgb: 0.220 },
+  { g: "T6 · rodamiento", conj: "Test", arbol: 0.671, rf: 0.790, hgb: 0.795 },
+  { g: "T14 · transformador", conj: "Test", arbol: 0.980, rf: 1.000, hgb: 1.000 },
+];
+const fa = [
+  { g: "Turbina 2", conj: "Validación", arbol: 38.9, rf: 34.3, hgb: 39.8 },
+  { g: "Turbina 5", conj: "Validación", arbol: 22.4, rf: 18.5, hgb: 27.2 },
+  { g: "Turbina 0", conj: "Test", arbol: 51.2, rf: 39.6, hgb: 41.9 },
+];
+const tipo = [
+  { g: "Rodamiento", arbol: 0.571, rf: 0.706, hgb: 0.757 },
+  { g: "Transformador", arbol: 0.127, rf: 0.127, hgb: 0.134 },
+];
+
+const css = v => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const tip = document.getElementById("tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+function moveTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.opacity = 0; }
+
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+// Barra con la esquina superior redondeada (4px) y la base plana
+function barPath(x, y, w, h) {
+  const r = Math.min(4, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+// Gráfico de barras agrupadas: grupos en X, un color por modelo
+function grouped(id, rows, { max, ticks, fmtV, unit = "", refs = [], errors = null, groupLabel = r => r.g, sublabel = null, split = null }) {
+  const host = document.getElementById(id); host.innerHTML = "";
+  const W = 480, H = split ? 264 : 250, L = 40, R = 8, T = 12, B = split ? 58 : (sublabel ? 44 : 30);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, host);
+  const iw = W - L - R, ih = H - T - B;
+  const y = v => T + ih - (v / max) * ih;
+  ticks.forEach(t => {
+    el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: css(t === 0 ? "--axis" : "--hairline"), "stroke-width": 1 }, svg);
+    const tx = el("text", { x: L - 6, y: y(t) + 3.5, "text-anchor": "end" }, svg); tx.textContent = fmtV(t);
+  });
+  const gw = iw / rows.length, bw = Math.min(22, (gw - 18) / 3), gap = 2;
+  rows.forEach((r, i) => {
+    const cx = L + gw * i + gw / 2, x0 = cx - (3 * bw + 2 * gap) / 2;
+    M.forEach((m, j) => {
+      const v = r[m.key], x = x0 + j * (bw + gap), h = Math.max(0, y(0) - y(v));
+      el("path", { d: barPath(x, y(v), bw, h || 0.001), fill: css(m.v) }, svg);
+      if (errors) {
+        const [mu, sd] = errors(r, m.key);
+        const ex = x + bw / 2;
+        el("line", { x1: ex, x2: ex, y1: y(Math.min(max, mu + sd)), y2: y(Math.max(0, mu - sd)), stroke: css("--text-primary"), "stroke-width": 1.2, opacity: 0.55 }, svg);
+      }
+      const hit = el("rect", { x: x - 1, y: T, width: bw + gap, height: ih, fill: "transparent" }, svg);
+      hit.addEventListener("mousemove", e => showTip(e, `<b>${m.name}</b>${groupLabel(r)}${r.conj ? " (" + r.conj.toLowerCase() + ")" : ""}<br>${fmtV(v, true)}${unit}`
+        + (errors ? `<br>desv. ${fmt(errors(r, m.key)[1], 4)}` : "")));
+      hit.addEventListener("mouseleave", hideTip);
+    });
+    const lt = el("text", { x: cx, y: H - B + 16, "text-anchor": "middle", class: "lab" }, svg); lt.textContent = groupLabel(r);
+    if (sublabel) { const st = el("text", { x: cx, y: H - B + 30, "text-anchor": "middle" }, svg); st.textContent = sublabel(r); }
+  });
+  if (split) {
+    const sx = L + gw * split.at;
+    el("line", { x1: sx, x2: sx, y1: T, y2: H - 6, stroke: css("--axis"), "stroke-width": 1 }, svg);
+    split.labels.forEach(([lab, a, b]) => {
+      const t = el("text", { x: L + gw * (a + b) / 2, y: H - 6, "text-anchor": "middle", class: "lab" }, svg); t.textContent = lab;
+    });
+  }
+  refs.forEach(ref => {
+    const x1 = ref.from != null ? L + gw * ref.from + 4 : L, x2 = ref.to != null ? L + gw * (ref.to + 1) - 4 : W - R;
+    el("line", { x1, x2, y1: y(ref.v), y2: y(ref.v), stroke: css("--ref"), "stroke-width": 1.5 }, svg);
+    const t = el("text", { x: x2, y: y(ref.v) - 4, "text-anchor": "end" }, svg); t.textContent = ref.label;
+  });
+}
+
+function table(id, head, body) {
+  document.getElementById(id).innerHTML = "<table><thead><tr>" + head.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>"
+    + body.map(r => "<tr>" + r.map(c => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+}
+
+function render() {
+  document.querySelectorAll('[data-legend="models"]').forEach(lg => {
+    lg.innerHTML = M.map(m => `<span><i style="background:var(${m.v})"></i>${m.name}</span>`).join("");
+  });
+  const lgPr = document.querySelector("#c-prauc").previousElementSibling;
+  lgPr.innerHTML += `<span><i class="line"></i>Prevalencia</span>`;
+
+  const prRows = [
+    { g: "Validación", ...Object.fromEntries(M.map(m => [m.key, prauc.val[m.key][0]])) },
+    { g: "Test", ...Object.fromEntries(M.map(m => [m.key, prauc.test[m.key]])) },
+  ];
+  grouped("c-prauc", prRows, {
+    max: 0.18, ticks: [0, 0.05, 0.1, 0.15], fmtV: (v, full) => fmt(v, full ? 4 : 2),
+    errors: (r, k) => r.g === "Validación" ? prauc.val[k] : [r[k], 0],
+    refs: [{ v: prauc.prevVal, from: 0, to: 0, label: "≈ 0,068" }, { v: prauc.prevTest, from: 1, to: 1, label: "0,049" }],
+  });
+  grouped("c-recall", recall, {
+    max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], fmtV: (v, full) => fmt(v, full ? 3 : 2),
+    groupLabel: r => r.g.split(" · ")[0], sublabel: r => r.g.includes("rodamiento") ? "rodam." : "transf.",
+    split: { at: 4, labels: [["Validación", 0, 4], ["Test", 4, 6]] },
+  });
+  grouped("c-fa", fa, {
+    max: 60, ticks: [0, 20, 40, 60], fmtV: (v, full) => full ? fmt(v, 1) : v, unit: " % de filas",
+    sublabel: r => r.conj.toLowerCase(),
+  });
+  grouped("c-tipo", tipo, { max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], fmtV: (v, full) => fmt(v, full ? 3 : 2), unit: " de recall" });
+}
+
+// Tablas (también sirven de vista accesible de cada gráfico)
+const hm = ["", ...M.map(m => m.name)];
+table("t-prauc", hm, [
+  ["PR-AUC validación, media", ...M.map(m => fmt(prauc.val[m.key][0], 4))],
+  ["PR-AUC validación, desv.", ...M.map(m => fmt(prauc.val[m.key][1], 4))],
+  ["PR-AUC test", ...M.map(m => fmt(prauc.test[m.key], 4))],
+]);
+table("t-recall", ["Turbina", "Conjunto", ...M.map(m => m.name)], recall.map(r => [r.g, r.conj, ...M.map(m => fmt(r[m.key]))]));
+table("t-fa", ["Turbina", "Conjunto", ...M.map(m => m.name)], fa.map(r => [r.g, r.conj, ...M.map(m => pct(r[m.key]))]));
+table("t-tipo", ["Recall", ...M.map(m => m.name)], tipo.map(r => [r.g, ...M.map(m => fmt(r[m.key]))]));
+table("t-test", hm, [
+  ["PR-AUC", "0,1534", "0,1076", "0,1291"],
+  ["ROC-AUC", "0,5758", "0,7526", "0,7056"],
+  ["Precisión", "0,0692", "0,0935", "0,0885"],
+  ["Recall", "0,7773", "0,8620", "0,8656"],
+  ["F1", "0,1270", "0,1688", "0,1607"],
+  ["VP / FN", "7.164 / 2.053", "7.945 / 1.272", "7.978 / 1.239"],
+  ["FP / VN", "96.431 / 82.615", "76.987 / 102.059", "82.122 / 96.924"],
+  ["Filas marcadas", "55,0 %", "45,1 %", "47,9 %"],
+  ["Turbina 0: días con falsa alarma", "78,1 %", "57,1 %", "67,7 %"],
+  ["Umbral (elegido en validación)", "0,3669", "0,3463", "0,4108"],
+]);
+table("t-pares", ["Comparación", "Media", "Desv.", "A favor de la primera", "Veredicto"], [
+  ["Árbol − RF", "−0,0177", "0,0318", "2 de 8", "Ninguna"],
+  ["Árbol − Boosting", "−0,0138", "0,0370", "4 de 8", "Ninguna"],
+  ["RF − Boosting", "+0,0039", "0,0301", "6 de 8", "Ninguna"],
+]);
+table("t-imp", ["Modelo", "Variables principales"], [
+  ["Árbol", "Potencia reactiva 0,0179 (4) · Temp. exterior 0,0151 (4) · Temp. rodamiento rotor 2 0,0128 (3) · Temp. celda transformador 0,0062 (2)"],
+  ["RF", "Temp. rodamiento rotor 2 0,0124 (7) · Potencia reactiva 0,0092 (8) · Temp. celda transformador 0,0083 (8) · sensor_0 0,0053 (7)"],
+  ["Boosting", "Potencia reactiva 0,0240 (7) · Temp. rodamiento rotor 2 0,0167 (4) · Grupo clima 0,0084 (5) · Temp. exterior 0,0077 (5)"],
+]);
+document.querySelectorAll("#t-imp td:last-child, #t-imp th:last-child").forEach(td => td.style.textAlign = "left");
+table("t-sens", ["", ...M.map(m => m.name)], [
+  ["(a) Δ PR-AUC media", "−0,036", "−0,041", "−0,038"],
+  ["(b) Δ PR-AUC media", "−0,034", "−0,035", "−0,038"],
+  ["(a) Δ ROC-AUC media", "+0,012", "+0,024", "+0,028"],
+  ["(b) Δ ROC-AUC media", "−0,004", "+0,047", "−0,038"],
+  ["Recall conjunto: base → (b)", "0,439 → 0,292", "0,535 → 0,259", "0,572 → 0,238"],
+]);
+
+document.querySelectorAll(".toggle").forEach(b => b.addEventListener("click", () => {
+  const t = document.getElementById(b.dataset.for); t.hidden = !t.hidden;
+  b.textContent = t.hidden ? "Ver tabla" : "Ocultar tabla";
+}));
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const dark = document.querySelector(".viz-root").style && getComputedStyle(document.querySelector(".viz-root")).colorScheme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  render();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
